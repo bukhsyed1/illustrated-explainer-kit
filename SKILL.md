@@ -756,13 +756,16 @@ day-XX-<slug>/
   → vox-render.mjs → day-XX-<slug>-vertical.mp4
 ```
 
-1. **Generate the 9 stills, one at a time, sequentially.** One
-   still per shot (prompts below). No LoRA, no prompt enhancement,
-   no photoreal words. Portrait source 1440x2560.
-2. **Regenerate with ZImage Turbo.** This is not optional. The
-   first-generation Qwen stills cannot be used for video (Qwen 2.1
-   PNGs from ComfyUI decode as NOISE in PIL / ffmpeg / Chrome;
-   only the image reader renders them).
+1. **Generate the 9 stills, one at a time, sequentially, with Moss
+   Image** (settings below — ComfyUI, model
+   `moss_image_sft_int8_convrot`). One still per shot (prompts
+   below). No LoRA, no prompt enhancement, no photoreal words.
+   Portrait source 1440x2560. **Qwen Image 2.1 is retired — do not
+   use it anywhere in this pipeline** (Nov 30, 2026: its outputs
+   were multicolour noise and blank grey paper).
+2. **Verify each still decodes cleanly** in PIL / ffmpeg / Chrome
+   before embedding — a still that decodes as noise is unusable for
+   video. Regenerate it with Moss Image; do not try to repair it.
 3. **Embed the stills** into the HTML as base64 (`embed_stills.py`
    pattern) so the page is a single self-contained file.
 4. **Frame each still in code:** `.wc img { object-fit:cover }`
@@ -800,12 +803,14 @@ photograph, no text, no letters."*
 | S8 wires | City street corner with a leaning wooden utility pole and a sagging power line drooping low toward the ground, small yellow spark where the wire nears the pavement, red dashed arc painted on the sidewalk marking a safe distance, a concrete stairwell with a glowing EXIT sign above a door in the background |
 | S9 calm | Calm New York City skyline at sunrise, buildings standing straight and still, soft golden sun, a few small birds in a pale blue sky, peaceful morning light, wide view |
 
-First-generation settings used for Day 1 (Qwen Image 2.1 on
-ComfyUI): 1024 resolution, latent 1440x2560, euler / simple, cfg
-2.0, 40 steps, one still at a time, sequential. These settings
-produced the stills that then had to be regenerated with ZImage
-Turbo — keep the prompt briefs, do not treat the first-generation
-settings as the working route.
+Generation settings (Moss Image on ComfyUI — proven in the Nov 30
+S1 comparison: 2nd place behind Gemini, best local option):
+model `moss_image_sft_int8_convrot`, euler / simple, cfg 3, 50
+steps, 9:16 portrait (1.5 MP), one still at a time, sequential.
+Negative: nsfw, worst quality, bad anatomy, watermark, jpeg
+artifact, wax looks, plastic look, text, logo, poster typography,
+distorted hands, extra people, modern objects. Append the
+watercolor style suffix to every prompt.
 
 ## Worked Day 1 example — NYC Earthquake
 
@@ -825,7 +830,7 @@ settings as the working route.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Still decodes as NOISE in PIL / ffmpeg / Chrome | Qwen 2.1 PNGs from ComfyUI | **Regenerate the still with ZImage Turbo** — do not try to repair them |
+| Still decodes as NOISE in PIL / ffmpeg / Chrome | Corrupt PNG output from the generator | **Regenerate the still with Moss Image, same prompt** — do not try to repair it. If Moss output repeatedly fails to decode, fall back to ZImage Turbo for that still only. |
 | Subject cropped out of frame | Wrong `object-position` for that still | Re-measure per still from a rendered frame |
 | S5 COVER breaks the rule | Tabletop out of frame | Regenerate the still with the table fully in frame, or reframe — do not ship S5 as tested |
 | S4 head bowed down | Generated pose | Acceptable as tested; re-roll only if the pose stops reading as a person |
@@ -836,11 +841,11 @@ settings as the working route.
 ## What it will not do
 
 No photorealism, no photographic / cinematic / 3D-render stills.
-No text baked into stills, no watermarks, no logos. No Qwen 2.1
-PNGs used directly for video. No text-only shots, no frozen
-shots, no placeholder audio. It does not resolve the AI-label
-question — that decision sits with the user, flagged, not assumed.
-It does not write the narration or source the facts.
+No text baked into stills, no watermarks, no logos. No Qwen Image
+2.1 anywhere in this pipeline — retired Nov 30, 2026. No text-only
+shots, no frozen shots, no placeholder audio. It does not resolve
+the AI-label question — that decision sits with the user, flagged,
+not assumed. It does not write the narration or source the facts.
 
 ---
 
